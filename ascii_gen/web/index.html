@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ASCII Studio — мини-приложение</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">▚</span>
+        <div>
+          <h1>ASCII Studio</h1>
+          <p>мини-приложение для ASCII-арта</p>
+        </div>
+      </div>
+
+      <nav class="mode-switch" id="modeSwitch" aria-label="Источник">
+        <button data-mode="image" class="active" aria-pressed="true">Изображение</button>
+        <button data-mode="video" aria-pressed="false">Видео</button>
+        <button data-mode="webcam" aria-pressed="false">Веб-камера</button>
+      </nav>
+
+      <div class="top-status">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="status" aria-live="polite">Загрузите изображение</span>
+      </div>
+    </header>
+
+    <main>
+      <aside class="sidebar">
+        <section class="card source-card">
+          <div class="card-head">
+            <h2 id="sourceTitle">Изображение</h2>
+            <span id="sourceHint">PNG, JPEG, WebP, GIF</span>
+          </div>
+
+          <div id="imageSource">
+            <div class="dropzone" id="imageDropzone" role="button" tabindex="0">
+              <input type="file" id="imageInput" accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp" hidden>
+              <span class="drop-icon" aria-hidden="true">⇧</span>
+              <strong>Перетащите изображение</strong>
+              <span>или нажмите, чтобы выбрать файл</span>
+              <small>PNG, JPEG, WebP, GIF · можно вставить из буфера</small>
+            </div>
+            <div class="file-card" id="imageFileCard" hidden>
+              <img id="imageThumb" alt="Загруженное изображение">
+              <div class="file-meta">
+                <strong id="imageFileName">image.png</strong>
+                <span id="imageFileSize"></span>
+                <span id="imageFileInfo"></span>
+              </div>
+              <button class="icon-button" id="changeImage" title="Сменить изображение" aria-label="Сменить изображение">↻</button>
+            </div>
+          </div>
+
+          <div id="videoSource" hidden>
+            <div class="dropzone video-dropzone" id="videoDropzone" role="button" tabindex="0">
+              <input type="file" id="videoInput" accept="video/*,.mp4,.webm,.mov,.avi,.mkv,.m4v" hidden>
+              <span class="drop-icon" aria-hidden="true">▶</span>
+              <strong>Перетащите видео</strong>
+              <span>или нажмите, чтобы выбрать файл</span>
+              <small>MP4, WebM, MOV, AVI · до 512 МБ</small>
+            </div>
+            <div class="file-card" id="videoFileCard" hidden>
+              <span class="file-icon" aria-hidden="true">▶</span>
+              <div class="file-meta">
+                <strong id="videoFileName">video.mp4</strong>
+                <span id="videoFileSize"></span>
+                <span id="videoFileInfo"></span>
+              </div>
+              <button class="icon-button" id="changeVideo" title="Сменить видео" aria-label="Сменить видео">↻</button>
+            </div>
+            <p class="source-note">
+              Просмотр и MP4-экспорт выполняются локально. Если предпросмотр
+              идёт рывками, уменьшите ширину или отключите дизеринг.
+            </p>
+          </div>
+
+          <div id="webcamSource" hidden>
+            <div class="field">
+              <label for="camera">Камера</label>
+              <select id="camera">
+                <option value="0">Камера 0 · по умолчанию</option>
+                <option value="1">Камера 1</option>
+                <option value="2">Камера 2</option>
+                <option value="3">Камера 3</option>
+              </select>
+            </div>
+            <label class="check"><input type="checkbox" id="mirror" checked> Зеркалить <span>как в селфи</span></label>
+            <button class="primary-button" id="webcamToggle">Включить камеру</button>
+            <p class="source-note" id="webcamNote">
+              Камеру открывает локальный сервер — разрешите доступ в Windows,
+              если появится запрос.
+            </p>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Пресеты</h2>
+            <span>быстрый старт</span>
+          </div>
+          <div class="preset-grid" id="presets">
+            <button data-preset="terminal">Терминал</button>
+            <button data-preset="amber">Янтарь</button>
+            <button data-preset="crt">CRT</button>
+            <button data-preset="matrix">Матрица</button>
+            <button data-preset="cinema">Кино</button>
+            <button data-preset="graphic">Графика</button>
+            <button data-preset="neon">Неон</button>
+            <button data-preset="blocks">Полублоки</button>
+            <button data-preset="classic">Классика</button>
+          </div>
+          <p class="preset-note">
+            «Терминал» и «Янтарь» дают фосфорный ретро-вид,
+            «CRT» — цветной экран с развёрткой.
+          </p>
+        </section>
+
+        <details class="card settings-card" open>
+          <summary class="card-head">
+            <h2>Формат</h2>
+            <span>сетка и символы <i class="chevron" aria-hidden="true">▾</i></span>
+          </summary>
+          <div class="card-body">
+            <div class="field">
+              <div class="field-label">
+                <label for="width">Ширина</label>
+                <output id="widthValue" for="width">100</output>
+              </div>
+              <input type="range" id="width" min="30" max="240" step="1" value="100">
+              <small>30–80 — крупные штрихи, 120–240 — больше деталей</small>
+            </div>
+            <div class="field">
+              <label for="style">Стиль</label>
+              <select id="style">
+                <option value="chars">Символы</option>
+                <option value="blocks">Полублоки ▀</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="color">Цвет</label>
+              <select id="color">
+                <option value="truecolor">Truecolor · 24 бита</option>
+                <option value="256">256 цветов</option>
+                <option value="16">16 цветов</option>
+                <option value="mono">Монохром</option>
+              </select>
+            </div>
+            <div class="field" id="rampField">
+              <label for="ramp">Набор символов</label>
+              <select id="ramp">
+                <option value="standard">standard · @%#*+=-:.</option>
+                <option value="detailed">detailed · максимальная детализация</option>
+                <option value="simple">simple</option>
+                <option value="minimal">minimal</option>
+                <option value="binary">binary</option>
+                <option value="custom">своя строка…</option>
+              </select>
+            </div>
+            <div class="field" id="customRampField" hidden>
+              <label for="customRamp">Свои символы</label>
+              <input type="text" id="customRamp" placeholder=" .:-=+*#%@" spellcheck="false">
+            </div>
+            <label class="check"><input type="checkbox" id="dither"> Дизеринг <span>плавные градиенты</span></label>
+            <label class="check"><input type="checkbox" id="invert"> Светлый фон <span>инверсия полярности</span></label>
+          </div>
+        </details>
+
+        <details class="card settings-card" open>
+          <summary class="card-head">
+            <h2>Детализация</h2>
+            <span>контуры и форма <i class="chevron" aria-hidden="true">▾</i></span>
+          </summary>
+          <div class="card-body">
+            <div class="field slider-field">
+              <div class="field-label">
+                <label for="edge">Контуры</label>
+                <output id="edgeValue" for="edge">0.35</output>
+              </div>
+              <input type="range" id="edge" min="0" max="1" step="0.05" value="0.35">
+              <small>усиливает границы и форму объектов</small>
+            </div>
+            <div class="field slider-field">
+              <div class="field-label">
+                <label for="structure">Штрихи контуров</label>
+                <output id="structureValue" for="structure">0.25</output>
+              </div>
+              <input type="range" id="structure" min="0" max="1" step="0.05" value="0.25">
+              <small>заменяет часть ячеек на | — / \ по направлению границы</small>
+            </div>
+            <div class="field slider-field">
+              <div class="field-label">
+                <label for="contrast">Контраст</label>
+                <output id="contrastValue" for="contrast">1.06</output>
+              </div>
+              <input type="range" id="contrast" min="0.5" max="2" step="0.05" value="1.06">
+              <small>разделяет близкие по яркости области</small>
+            </div>
+            <div class="field slider-field">
+              <div class="field-label">
+                <label for="gamma">Гамма</label>
+                <output id="gammaValue" for="gamma">0.72</output>
+              </div>
+              <input type="range" id="gamma" min="0.4" max="1.6" step="0.05" value="0.72">
+              <small>мягче или контрастнее тени</small>
+            </div>
+          </div>
+        </details>
+
+        <details class="card settings-card" open>
+          <summary class="card-head">
+            <h2>Цвет и палитра</h2>
+            <span>настроение кадра <i class="chevron" aria-hidden="true">▾</i></span>
+          </summary>
+          <div class="card-body">
+            <div class="field">
+              <label for="tint">Палитра</label>
+              <select id="tint">
+                <option value="none">Без палитры · исходные цвета</option>
+                <option value="green" selected>Зелёный фосфор</option>
+                <option value="amber">Янтарный терминал</option>
+                <option value="ice">Ледяной экран</option>
+                <option value="magenta">Магента</option>
+                <option value="sepia">Сепия</option>
+              </select>
+            </div>
+            <div class="field slider-field">
+              <div class="field-label">
+                <label for="tint_strength">Сила палитры</label>
+                <output id="tint_strengthValue" for="tint_strength">0.22</output>
+              </div>
+              <input type="range" id="tint_strength" min="0" max="1" step="0.05" value="0.22">
+              <small>0 — исходные цвета, 1 — чистый фосфор</small>
+            </div>
+            <div class="field slider-field">
+              <div class="field-label">
+                <label for="saturation">Насыщенность</label>
+                <output id="saturationValue" for="saturation">1.00</output>
+              </div>
+              <input type="range" id="saturation" min="0" max="2" step="0.05" value="1">
+              <small>сохраняет цвет и настроение кадра</small>
+            </div>
+            <div class="field slider-field">
+              <div class="field-label">
+                <label for="boost">Яркость цвета</label>
+                <output id="boostValue" for="boost">0.20</output>
+              </div>
+              <input type="range" id="boost" min="0" max="0.8" step="0.02" value="0.2">
+              <small>подсвечивает тёмные участки</small>
+            </div>
+            <div class="field slider-field">
+              <div class="field-label">
+                <label for="bg_tint">Подложка</label>
+                <output id="bg_tintValue" for="bg_tint">0.22</output>
+              </div>
+              <input type="range" id="bg_tint" min="0" max="0.8" step="0.02" value="0.22">
+              <small>цветной фон под символами</small>
+            </div>
+            <div class="field slider-field">
+              <div class="field-label">
+                <label for="posterize">Постеризация</label>
+                <output id="posterizeValue" for="posterize">0.12</output>
+              </div>
+              <input type="range" id="posterize" min="0" max="1" step="0.05" value="0.12">
+              <small>меньше цветовых уровней — ретро-палитра</small>
+            </div>
+          </div>
+        </details>
+
+        <details class="card settings-card" open>
+          <summary class="card-head">
+            <h2>CRT-эффекты</h2>
+            <span>экран и свечение <i class="chevron" aria-hidden="true">▾</i></span>
+          </summary>
+          <div class="card-body">
+            <div class="field slider-field">
+              <div class="field-label">
+                <label for="scanlines">Сканлайны</label>
+                <output id="scanlinesValue" for="scanlines">0.22</output>
+              </div>
+              <input type="range" id="scanlines" min="0" max="1" step="0.05" value="0.22">
+              <small>горизонтальные строки старого монитора</small>
+            </div>
+            <div class="field slider-field">
+              <div class="field-label">
+                <label for="vignette">Виньетка</label>
+                <output id="vignetteValue" for="vignette">0.16</output>
+              </div>
+              <input type="range" id="vignette" min="0" max="1" step="0.05" value="0.16">
+              <small>затемняет края и собирает взгляд в центре</small>
+            </div>
+            <div class="field slider-field">
+              <div class="field-label">
+                <label for="glow">Свечение</label>
+                <output id="glowValue" for="glow">0.16</output>
+              </div>
+              <input type="range" id="glow" min="0" max="1" step="0.05" value="0.16">
+              <small>мягкий ореол вокруг символов, как у люминофора</small>
+            </div>
+            <p class="source-note">
+              Сканлайны, виньетка и свечение попадают в PNG, HTML и MP4.
+              В терминале остаются только цвет и палитра.
+            </p>
+          </div>
+        </details>
+      </aside>
+
+      <section class="stage">
+        <div class="stage-head">
+          <div class="stage-title">
+            <span class="eyebrow">Предпросмотр</span>
+            <span class="dimensions" id="dimensions">—</span>
+            <span class="live-badge" id="liveBadge" hidden>● LIVE</span>
+          </div>
+          <div class="stage-actions">
+            <button class="ghost-button icon-button" id="expandPreview" title="Развернуть предпросмотр" aria-label="Развернуть предпросмотр" aria-pressed="false">⛶</button>
+            <button class="ghost-button" id="reset">Сбросить настройки</button>
+          </div>
+        </div>
+
+        <div class="preview-shell" id="previewShell">
+          <div class="empty-state" id="empty">
+            <div class="empty-art" aria-hidden="true">.:-=+*#%@@%#*+=:-:.</div>
+            <h2 id="emptyTitle">Начните с изображения</h2>
+            <p id="emptyText">Перетащите файл в окно или нажмите на зону загрузки.<br>Настройки меняют арт в реальном времени.</p>
+          </div>
+          <canvas class="ascii-preview" id="preview" hidden role="img" aria-label="ASCII-предпросмотр"></canvas>
+        </div>
+
+        <div class="player" id="videoPlayer" hidden>
+          <button class="play-button" id="playPause" aria-label="Воспроизвести">▶</button>
+          <input type="range" id="timeline" min="0" max="1" step="0.05" value="0" aria-label="Позиция видео">
+          <span class="time-label" id="timeLabel">0:00 / 0:00</span>
+          <label class="check loop-check"><input type="checkbox" id="loop"> повтор</label>
+        </div>
+
+        <div class="stage-foot">
+          <div class="stats" id="stats">Пока пусто</div>
+
+          <div class="downloads" id="imageExports">
+            <button data-export="png" disabled>PNG</button>
+            <button data-export="html" disabled>HTML</button>
+            <button data-export="txt" disabled>TXT</button>
+            <button data-export="ansi" disabled>ANSI</button>
+          </div>
+
+          <div class="downloads" id="videoExports" hidden>
+            <button class="accent-button" data-export="mp4" disabled>MP4</button>
+            <button data-export="png" disabled>PNG</button>
+            <button data-export="html" disabled>HTML</button>
+            <button data-export="txt" disabled>TXT</button>
+            <button data-export="ansi" disabled>ANSI</button>
+          </div>
+
+          <div class="downloads" id="webcamExports" hidden>
+            <button data-export="png" disabled>PNG</button>
+            <button data-export="html" disabled>HTML</button>
+            <button data-export="txt" disabled>TXT</button>
+            <button data-export="ansi" disabled>ANSI</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
